@@ -1,12 +1,22 @@
 <!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Prompt Atlas · 提示词图谱</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;width:min(1120px,91%);background:#f7f7f2;color:#192f2b;font:15px/1.65 system-ui,sans-serif}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:78px;font-size:20px;letter-spacing:-.6px}button,input,textarea{font:inherit;color:inherit}button,a{cursor:pointer;color:inherit}button{border:0;background:none;border-radius:30px;padding:7px 14px}button:hover{background:#dfebdf}main{background:#103f36;color:white;border-radius:24px;position:relative;overflow:hidden;padding:38px 5%}svg{position:absolute;right:-55px;top:-50px;width:480px;pointer-events:none}small{font: bold 12px monospace;letter-spacing:2px;color:#cafa87}h1{font-size:clamp(29px,4vw,48px);margin:10px 0 22px;letter-spacing:-1px}input{width:min(540px,100%);padding:15px 20px;border:none;border-radius:13px;color:#142e27;position:relative}nav{display:flex;gap:5px;overflow:auto;white-space:nowrap;margin:26px 0 12px;padding-bottom:6px}.on,.copy{background:#153f36!important;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:15px 0 40px}article{background:white;padding:20px;border:1px solid #dedfd7;border-radius:18px;display:flex;flex-direction:column;cursor:pointer}article:hover{border-color:#729784}span{font-size:13px;background:var(--c);padding:4px 11px;border-radius:7px}.star{font-size:22px;padding:0 7px}h2{font-size:20px;margin:14px 0 7px}p{color:#596963;margin:0 0 20px}article .row:last-child{margin-top:auto;border-top:1px solid #eee;padding-top:13px;font-size:14px}article .row:last-child button:first-child{padding-left:0}dialog{width:min(560px,94%);border:none;border-radius:18px;color:inherit;padding:26px}dialog::backdrop{background:#102b2677}textarea{resize:vertical;width:100%;height:220px;border:1px solid #b9cabc;border-radius:10px;padding:15px;margin:14px 0}footer{flex-wrap:wrap;border-top:1px solid #ddd;padding:26px 0;font-size:14px}output{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#cdff91;padding:9px 22px;border-radius:25px;white-space:nowrap}output:empty{display:none}@media(max-width:900px){svg{opacity:.25}h1{position:relative}main{padding:27px 6%}header{height:64px}}
+#tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}#tools button{background:#e5eddf;font-size:14px}nav{margin-top:10px;flex-wrap:wrap;white-space:normal}nav button,article,b{overflow-wrap:anywhere}article p{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}#editor :is(input,select,textarea){display:block;width:100%;font:inherit;background:#fafbf8;color:inherit;border:1px solid #bbcbbf;border-radius:10px;margin:5px 0 13px;padding:10px}#editor textarea{height:22vh}#editor p{font-size:13px;margin:6px 0 12px}#err,#remove{color:#a32b21}#editor button{padding:7px 10px}#editor{max-height:92dvh}#tools button:first-child{background:#153f36;color:white}.grid{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr))}@media(max-width:600px){nav button{font-size:14px;padding:6px 9px}dialog{padding:17px}}
 </style>
 <header><b>✳　Prompt Atlas</b><button id=fav style="font-size:15px"></button></header>
 <main><svg viewBox="0 0 440 360" id=art></svg><small>FIELD GUIDE　/　01</small><h1>找到合适的提示词</h1><input id=q type=search placeholder="搜索场景或关键词，如「论文」「调试」" aria-label=搜索></main>
-<nav></nav><div class=row><b id=count></b><button id=random>⤨　随机看看</button></div><section class=grid></section>
+<div id=tools><button onclick="editItem()">＋ 新建提示词</button><button onclick="editCat()">＋ 新建分类</button><button id=manage onclick="editCat(cat)" hidden>管理分类</button></div><nav></nav><div class=row><b id=count></b><button id=random>⤨　随机看看</button></div><section class=grid></section>
 <footer id=refs>方法与灵感来源 · 中文模板独立编写</footer>
 <dialog><div class=row><b id=title></b><button onclick="this.closest('dialog').close()">关闭 ×</button></div>替换【】中的内容，可直接编辑<textarea aria-label=提示词></textarea><div class=row><button id=reset>恢复模板</button><button class=copy id=copy>复制内容</button></div><output></output></dialog><output id=msg></output>
+<dialog id=editor><form id=entry>
+<div class=row><b id=heading></b><button type=button onclick="editor.close()">取消 ×</button></div>
+<p>自建内容仅保存在当前浏览器，清除网站数据后会丢失。</p>
+<div id=fields><label>标题<input id=subject maxlength=60 placeholder="例如：实验报告检查"></label>
+<label>分类<select id=pick></select></label></div>
+<label id=newLabel>分类名称<input id=groupName maxlength=24 placeholder="例如：我的实验"></label>
+<label id=bodyLabel>提示词正文<textarea id=contentBox placeholder="输入提示词，用【】标记待替换的内容"></textarea></label>
+<div role=alert id=err></div><div class=row><button type=button id=deleteEntry>删除</button><button class=copy>保存</button></div>
+</form></dialog>
 <script>
 const sources=["https://help.openai.com/en/articles/10032626-prompt-engineering-best-practices-for-chatgpt","https://ai.google.dev/gemini-api/docs/prompting-strategies","https://platform.claude.com/cookbook/misc-metaprompt","https://github.com/f/prompts.chat","https://learn.microsoft.com/en-us/microsoft-365/copilot/copilot-prompt-gallery"]
 refs.innerHTML+=sources.map((s,i)=>'<a target=_blank rel=noopener href="'+s+'">'+['OpenAI','Google','Claude','prompts.chat','Microsoft'][i]+' ↗</a>').join('')
@@ -66,14 +76,84 @@ const $=s=>document.querySelector(s),d=$('dialog'),area=$('textarea')
 function tip(s){let box=d.open?$('dialog output'):msg;box.textContent=s;clearTimeout(timer);timer=setTimeout(()=>box.textContent='',1800)}
 async function duplicate(s){try{await navigator.clipboard.writeText(s);tip('已复制')}catch{if(!d.open)show(items.find(i=>i.body===s));area.focus();area.select();tip('已选中，请手动复制')}}
 function show(i){current=i;$('#title').textContent=i.name;area.value=i.body;$('dialog output').textContent=msg.textContent='';d.showModal()}
-function render(){
-fav.textContent='★ 收藏 '+saved.length;fav.className=only?'on':''
-$('nav').innerHTML=cats.map((n,j)=>'<button class="'+(j===cat?'on':'')+'" onclick="cat='+j+';render()">'+n+'</button>').join('')
-visible=items.filter(i=>(!cat||cat===i.c)&&(!only||saved.includes(i.name))&&q.value.trim().toLowerCase().split(/\s+/).every(w=>(i.name+i.body+cats[i.c]).toLowerCase().includes(w)))
-count.textContent=(only?'我的收藏':cats[cat])+' · '+visible.length+' 条'
-random.disabled=!visible.length
-$('.grid').innerHTML=visible.map((i,j)=>'<article data-j="'+j+'"><div class=row><span style="--c:#'+['','dcf3cc','e6e1ff','fee6c5','dbeafa','ffe0db','f9efbb','f4dff7','d5f2eb'][i.c]+'">'+cats[i.c]+'</span><button class=star aria-label="收藏 '+i.name+'" aria-pressed="'+saved.includes(i.name)+'">'+(saved.includes(i.name)?'★':'☆')+'</button></div><h2>'+i.name+'</h2><p>'+i.body+'</p><div class=row><button>编辑使用 ↗</button><button class=copy>复制</button></div></article>').join('')||'<div>暂无匹配的模板。<button onclick="cat=0;only=false;q.value=\x27\x27;render()">查看全部</button></div>'
+const base=cats.length, builtin=items.slice(), key='useful-prompts-web.personal.v1'
+let data={groups:[],prompts:[]}, mode, target
+function escapeText(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+function refresh(){
+ cats=cats.slice(0,base).concat(data.groups)
+ items=builtin.concat(data.prompts.map(p=>({...p,mine:true,c:Math.max(1,cats.indexOf(p.group))})))
 }
-$('.grid').onclick=e=>{let a=e.target.closest('article');if(!a)return;let i=visible[a.dataset.j];if(e.target.matches('.star')){saved=saved.includes(i.name)?saved.filter(n=>n!==i.name):saved.concat(i.name);try{localStorage.atlas=JSON.stringify(saved)}catch{tip('收藏仅本次有效')}render()}else if(e.target.matches('.copy'))duplicate(i.body);else show(i)}
+let previous=null
+try{previous=localStorage.getItem(key);if(previous)data=JSON.parse(previous);refresh()}catch{tip('本地数据无法读取')}
+function start(kind,item){
+ mode=kind;target=item;entry.reset();err.textContent=''
+ const promptMode=kind==='prompt'
+ heading.textContent=(item?'修改':'新建')+(promptMode?'提示词':'分类')
+ fields.hidden=bodyLabel.hidden=!promptMode
+ deleteEntry.hidden=!item
+ if(promptMode){
+  pick.replaceChildren(...cats.slice(1).map((n,i)=>new Option(n,i+1)),new Option('＋ 新建分类','new'))
+  pick.value=item?.c||cat||1
+  subject.value=item?.name||'';contentBox.value=item?.body||''
+  pick.onchange()
+ }else{newLabel.hidden=false;groupName.value=cats[item]||''}
+ editor.showModal();(promptMode?subject:groupName).focus()
+}
+pick.onchange=()=>newLabel.hidden=pick.value!=='new'
+function editItem(i){start('prompt',i)}
+function editCat(j){start('category',j)}
+function change(deleting){
+ const next=JSON.parse(JSON.stringify(data)),isPrompt=mode==='prompt'
+ const name=subject.value.trim(),body=contentBox.value.trim(),group=groupName.value.trim()
+ const fail=t=>err.textContent=t, norm=t=>t.normalize('NFKC').toLowerCase()
+ let selected=cat,old=target?.name
+ if(deleting){
+  if(!isPrompt&&next.prompts.some(p=>p.group===cats[target]))return fail('请先把此分类中的提示词移到其他分类。')
+  if(!confirm('确定删除「'+(old||cats[target])+'」？'))return
+  if(isPrompt)next.prompts=next.prompts.filter(p=>p.name!==old)
+  else{next.groups.splice(target-base,1);selected=0}
+ }else{
+  if(isPrompt){
+   if(!name||!body)return fail('请填写标题和正文。')
+   if(items.some(i=>i!==target&&norm(i.name)===norm(name)))return fail('标题已存在，请换一个。')
+  }
+  if(!isPrompt||pick.value==='new'){
+   if(!group)return fail('请填写分类名称。')
+   if(cats.some((n,j)=>j!==target&&norm(n)===norm(group)))return fail('分类已存在。')
+   if(!isPrompt&&target){
+    next.groups[target-base]=group;selected=target
+    next.prompts.forEach(p=>{if(p.group===cats[target])p.group=group})
+   }else{next.groups.push(group);selected=cats.length}
+  }else selected=Number(pick.value)
+  if(isPrompt){
+   const p={name,body,group:cats[selected]||group}
+   if(old)next.prompts[next.prompts.findIndex(x=>x.name===old)]=p
+   else next.prompts.push(p)
+  }
+ }
+ try{
+  if(localStorage.getItem(key)!==previous)return fail('其他页面已修改数据，请刷新后重试。')
+  const raw=JSON.stringify(next);localStorage.setItem(key,raw);previous=raw
+ }catch{return fail('保存失败，请检查浏览器存储权限和剩余空间。')}
+ if(old&&saved.includes(old)){
+  saved=deleting?saved.filter(n=>n!==old):saved.map(n=>n===old?name:n)
+  try{localStorage.atlas=JSON.stringify(saved)}catch{}
+ }
+ data=next;refresh();cat=selected;only=false;q.value='';editor.close();render();tip(deleting?'已删除':'已保存到本机')
+}
+entry.onsubmit=e=>{e.preventDefault();change(false)}
+deleteEntry.onclick=()=>change(true)
+
+function render(){
+manage.hidden=cat<base
+
+fav.textContent='★ 收藏 '+saved.length;fav.className=only?'on':''
+$('nav').innerHTML=cats.map((n,j)=>'<button class="'+(j===cat?'on':'')+'" onclick="cat='+j+';render()">'+escapeText(n)+'</button>').join('')
+visible=items.filter(i=>(!cat||cat===i.c)&&(!only||saved.includes(i.name))&&q.value.trim().toLowerCase().split(/\s+/).every(w=>(i.name+i.body+cats[i.c]).toLowerCase().includes(w)))
+count.textContent=(only?'我的收藏 · '+cats[cat]:cats[cat])+' · '+visible.length+' 条'
+random.disabled=!visible.length
+$('.grid').innerHTML=visible.map((i,j)=>'<article data-j="'+j+'"><div class=row><span style="--c:#'+(['','dcf3cc','e6e1ff','fee6c5','dbeafa','ffe0db','f9efbb','f4dff7','d5f2eb'][i.c%9] || 'dcf3cc')+'">'+escapeText(cats[i.c])+'</span><button class=star aria-label="收藏 '+escapeText(i.name)+'" aria-pressed="'+saved.includes(i.name)+'">'+(saved.includes(i.name)?'★':'☆')+'</button></div><h2>'+escapeText(i.name)+'</h2><p>'+escapeText(i.body)+'</p><div class=row><button>编辑使用 ↗</button>'+(i.mine?'<button class=change>修改</button>':'')+'<button class=copy>复制</button></div></article>').join('')||'<div>暂无匹配的模板。<button onclick="cat=0;only=false;q.value=\x27\x27;render()">查看全部</button></div>'
+}
+$('.grid').onclick=e=>{let a=e.target.closest('article');if(!a)return;let i=visible[a.dataset.j];if(e.target.matches('.star')){saved=saved.includes(i.name)?saved.filter(n=>n!==i.name):saved.concat(i.name);try{localStorage.atlas=JSON.stringify(saved)}catch{tip('收藏仅本次有效')}render()}else if(e.target.matches('.copy'))duplicate(i.body);else if(e.target.matches('.change'))editItem(i);else show(i)}
 q.oninput=render;fav.onclick=()=>{only=!only;cat=0;q.value='';render()};random.onclick=()=>show(visible[Math.floor(Math.random()*visible.length)]);reset.onclick=()=>show(current);copy.onclick=()=>duplicate(area.value);render()
 </script></html>
